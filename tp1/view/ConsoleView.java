@@ -6,6 +6,7 @@ import static tp1.util.MyStringUtils.repeat;
 import java.util.Scanner;
 
 import tp1.logic.Game;
+import tp1.logic.GameStatus;
 import tp1.util.MyStringUtils;
 
 public class ConsoleView extends GameView {
@@ -34,7 +35,7 @@ public class ConsoleView extends GameView {
 
 	Scanner scanner;
 
-	public ConsoleView(Game game) {
+	public ConsoleView(GameStatus game) {
 		super(game);
 		scanner = new Scanner(System.in);
 	}
@@ -117,7 +118,7 @@ public class ConsoleView extends GameView {
 	private String endMessage() {
 		StringBuilder sb = new StringBuilder();
 		if(game.playerWins()) sb.append(Messages.MARIO_WINS);
-		else if (game.playerLooses()) sb.append(Messages.GAME_OVER);
+		else if (game.playerLoses()) sb.append(Messages.GAME_OVER);
 		else sb.append(Messages.PLAYER_QUITS);
 		return sb.toString();
 	}

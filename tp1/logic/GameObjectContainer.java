@@ -4,114 +4,74 @@ package tp1.logic;
 import java.util.ArrayList;
 import java.util.List;
 
-import tp1.logic.gameobjects.ExitDoor;
-import tp1.logic.gameobjects.Goomba;
-import tp1.logic.gameobjects.Land;
-import tp1.logic.gameobjects.Mario;
+import tp1.logic.gameobjects.GameItem;
+import tp1.logic.gameobjects.GameObject;
 
 public class GameObjectContainer {
-	
-	//atributos
-	private List<Land> lands;
-	private List<Goomba> goombas;
-	private ExitDoor exitDoor;
-	private Mario mario;
+	private List<GameObject> objects;
 
-	//constructora
 	public GameObjectContainer() {
-		this.lands = new ArrayList<>();
-		this.goombas = new ArrayList<>();
-		this.mario = null;
-		this.exitDoor = null;
+		objects = new ArrayList<GameObject>();
 	}
 	
-	//metodos	
-	public void add(Land land) { this.lands.add(land); }
-	public void add(Goomba goomba) { this.goombas.add(goomba); }
-	public void add(Mario mario) { this.mario = mario; }
-	public void add(ExitDoor exitDoor) { this.exitDoor = exitDoor; }
+	// Only one add method (polymorphism)
+	public void add(GameObject object) {
+		this.objects.add(object);	//agrego el objeto a la lista de objetos
+	}
 	
-	public String positionToString(int col, int row)
-	{		
-		StringBuilder buffer = new StringBuilder();
-		Position pos = new Position(row, col);
+	public String postitionToString(Position pos) {
+		StringBuilder tablero = new StringBuilder();
 		
-		for (Land land : lands) {
-			if (land.isInPosition(pos)) 
-			{
-				buffer.append(land.getIcon());
-			}
-		}
-		
-		if (exitDoor.isInPosition(pos)) 
+		//recorrer toda la lista de objetos del tablero
+		for (GameObject gameObject : objects) 
 		{
-			buffer.append(exitDoor.getIcon());
-		}
-				
-		for (Goomba goomba : goombas) {
-			if (goomba.isInPosition(pos)) 
-			{
-				buffer.append(goomba.getIcon());
+			//si el objeto esta en la posicion pos
+			if (gameObject.isInPosition(pos)) {
+				//agregarlo al stringbuilder
+				tablero.append(gameObject.getIcon());
 			}
+		}
+		
+		return tablero.toString();	//convertir stringbuilder en una cadena de strings estatica
+	}
+
+	public void update() 
+	{
+		//recorrer lista de objetos
+		for (GameObject gameObject : objects) {
+			//si el objeto esta vivo
+			if(gameObject.isAlive())
+				gameObject.update();	//actualizar objeto
 		}		
 		
-		if (mario.isInPosition(pos))
-		{
-			buffer.append(mario.getIcon());
-		}
-		
-		return buffer.toString();
-	}
-	
-	public void update()
-	{
-		//1º actualizamos a Mario
-		this.mario.update();
-		
-		this.checkMarioInExit();
-		
-		//2º actualizo a los enemigos
-		for (Goomba goomba : goombas) 
-		{
-			if (!goomba.isDead()) {
-				goomba.update();	
-			}
-		}
-		
-		//verificar si hay colisiones tras el movimiento del goomba
-		this.doInteractionsFrom(this.mario);
-		
-		//eliminar goombas muertos
-		this.clean();
-	}
-
-	private void checkMarioInExit()
-	{
-		mario.interactWith(exitDoor);
+		//borrar objetos muertos de la lista de objetos
+		this.clean();					
 	}
 	
 	//borrar goombas muertos de su lista
-	private void clean() {
-	    List<Goomba> goombasVivos = new ArrayList<>(); // nuevo arraylist solo con los que siguen vivos
-	    for (Goomba goomba : goombas) {
-	        if (!goomba.isDead()) {
-	            goombasVivos.add(goomba);
-	        }
-	    }
-	    goombas = goombasVivos; // sustituimos la lista original por la nueva
-	}
+		private void clean() {
+		    List<GameObject> objectsVivos = new ArrayList<>(); // nuevo arraylist solo con los que siguen vivos
+		    for (GameObject go : this.objects) {
+		        if (go.isAlive()) {
+		            objectsVivos.add(go);
+		        }
+		    }
+		    objects = objectsVivos; // sustituimos la lista original por la nueva
+		}
 
-	//comprobar si existe un land que ocupa esa posicion
-	public boolean isSolid(Position pos) 
-	{
+	public boolean isSolid(Position pos) {
 		int i = 0;
 		boolean solid = false;
 		
-		while(i < this.lands.size() && !solid)
+		//mientras no se llegue al final de la lista de objetps y no sea solido
+		while(i < this.objects.size() && !solid)
 		{
-			if (this.lands.get(i).isInPosition(pos)) 
+			GameObject go = this.objects.get(i);
+			
+			//si el objeto esta en la posicion y es solido
+			if (go.isInPosition(pos) && go.isSolid()) 
 			{
-				solid = true;	
+				solid = true;		//objeto solido encontrado
 			}
 			
 			++i;
@@ -119,12 +79,27 @@ public class GameObjectContainer {
 		
 		return solid;
 	}
-	
-	public void doInteractionsFrom(Mario mario)
+
+	public void doInteractionsFrom(GameItem other) 
 	{
-		for (Goomba goomba : goombas) {
-			if(!goomba.isDead())
-				mario.interactWith(goomba);
-		}
+		//realizar comprobacion bidireccional
+		for (GameObject gameObject : objects) 
+		{
+			other.interactWith(gameObject);
+			gameObject.interactWith(other);	
+		}		
+	}
+	
+	//metodo toString() que representa la lista de objetos
+	@Override
+	public String toString()
+	{
+		StringBuilder sb = new StringBuilder();	//cadena dinamica
+		
+	    for (GameObject obj : objects) {
+	        sb.append(obj.toString()).append("\n");
+	    }
+	    
+	    return sb.toString();	//cadena fija
 	}
 }

@@ -1,4 +1,3 @@
-//Grupo 26: Nicolae Gabriel Caliman
 package tp1.view;
 
 public interface ViewInterface {

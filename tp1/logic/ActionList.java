@@ -25,6 +25,7 @@ public class ActionList
         actionList.add(act);
     }
     
+    //vaciar lista de acciones
     public void clear()
     {
         actionList.clear();
@@ -49,7 +50,7 @@ public class ActionList
                     }
                     
                     if (act == firstHorizontal && horizontalCount < 4) {
-                        mario.applyAction(act);
+                    	mario.applyAction(act);
                         horizontalCount++;
                     }
                     // si es la opuesta, se ignora
@@ -61,13 +62,13 @@ public class ActionList
                         firstVertical = act;
                     }
                     if (act == firstVertical && verticalCount < 4) {
-                        mario.applyAction(act);
+                    	mario.applyAction(act);
                         verticalCount++;
                     }
                     break;
 
                 case STOP:
-                    mario.applyAction(Action.STOP);
+                	mario.applyAction(Action.STOP);
                     break;
             }
         }

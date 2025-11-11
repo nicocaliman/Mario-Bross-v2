@@ -10,33 +10,23 @@ import tp1.logic.Game;
 import tp1.logic.Position;
 import tp1.view.Messages;
 
-public class Mario 
-{
-	//atributos
-	private Game game;
-	private Position pos;	
+public class Mario extends MovingObject{
+	
 	private boolean isBig;
-	private Action action;
-	private ActionList actionList;	
-	private boolean isFalling;
+	private ActionList actionList; 
 	
-	//constructor
-	public Mario(Game game, Position pos) 
-	{
-		this.game = game;
-		this.pos = pos;
-		isBig = true;
-		this.action = Action.RIGHT;	//movimiento inicial
+	public Mario(Game game, Position pos) {
+		super(game, pos);
+		this.dir = Action.RIGHT;	//movimiento inicial
 		this.actionList = new ActionList();	//lista de acciones
-		isFalling = false;
+		this.isFalling = false;
+		this.isBig = true;
 	}
-	
-	//metodos
-	
+
 	/**
 	 *  Implements the automatic update	
 	 */
-	public void update() {		
+	public void update() {
 		Position prevPos = pos;
 		// 1ºaplicar acciones del jugador a Mario
 		actionList.processActions(this);
@@ -69,22 +59,25 @@ public class Mario
 	    }		
 	}
 	
+	//comprobar si tiene suelo debajo
 	private boolean hasGroundBelow() {
 	    Position posBelow = new Position(Action.DOWN, this.pos);
 	    return game.isSolid(posBelow);
 	}
 
+	//mover a Mario horizontalmente
 	private void moveMarioHorizontal() {
-	    Position newPosition = new Position(this.action, this.pos);
+	    Position newPosition = new Position(this.dir, this.pos);
 
 	    if (newPosition.isOutOfBoardSides() || game.isSolid(newPosition)) {
 	        // cambiar dirección si toca pared
-	        this.action = (this.action == Action.LEFT ? Action.RIGHT : Action.LEFT);
+	        this.dir = (this.dir == Action.LEFT ? Action.RIGHT : Action.LEFT);
 	    } else {
 	        this.pos = newPosition;
 	    }
 	}
 
+	//mover a Mario hacia abajo
 	private void moveMarioDown() {
 	    Position posBelow = new Position(Action.DOWN, this.pos);
 	    this.pos = posBelow;
@@ -96,15 +89,17 @@ public class Mario
 	    }
 	}
 
+	//agregar accion a la lista de acciones de Mario
 	public void addAction(Action action)
 	{
 		this.actionList.add(action);
 	}
 	
+	//icono de Mario
 	 public String getIcon() {
 		 String icon = null;
 		 
-         switch (this.action) {
+         switch (this.dir) {
              case LEFT:
                  icon = Messages.MARIO_LEFT;
                  break;
@@ -135,14 +130,15 @@ public class Mario
 			return occupiedPositions;	//devuelvo la lista de posiciones que ocupa Mario
 		}
 	 
+		@Override
 		public boolean isInPosition(Position p) 
 		{
 		    boolean inPosition = false;
 		    List<Position> positions = occupiedPositions();	//posiciones que ocupa Mario
 		    int i = 0;
 		    
-		    if (this.game.numLives() > 0) {
-
+		    if(this.isAlive())
+		    {
 			    // mientras queden posiciones y aún no haya coincidido
 			    while (i < positions.size() && !inPosition) 
 			    {
@@ -153,123 +149,154 @@ public class Mario
 			    	}
 			        
 			        ++i;
-			    }		
-			}
+			    }	
+		    }
 		    
 		    return inPosition;
 		}
+		
+		private void applyActionLeftRight(Action act)
+		{
+			Position newPos = new Position(act, pos);
+	        if (!game.isSolid(newPos) && !newPos.isOutOfBoardSides()) {
+	            this.dir = act; // cambia la dirección horizontal
+	            pos = newPos;
+	        }
+	        else if (game.isSolid(newPos))
+	        {
+	        	this.dir = act == Action.RIGHT ? Action.LEFT : Action.RIGHT;
+			}
+		}
+		
+		private void applyActionDown(Action act)
+		{
+			Position below = new Position(act, pos);
 
+			if (game.isSolid(below)) {
+				// está en el suelo → STOP
+				this.dir = Action.STOP;
+			} else {
+				// está en el aire → cae hasta el suelo
+				isFalling = true;
+				// mientras que lo que haya debajo de Mario no sea solido o Mario no se salga
+				// del tablero
+				while (!game.isSolid(below) && !below.isOutOfBoardBottom()) {
+					pos = below;
+					below = new Position(act, pos);
+				}
+				if (below.isOutOfBoardBottom()) {
+					this.game.marioDies();
+				}
+			}
+		}
+		
+		private void applyActionUp(Action act) 
+		{
+			isFalling = true;
+	        Position upPos = new Position(act, pos);
+	        if (!game.isSolid(upPos)) {
+	            pos = upPos;
+	        }
+		}
+
+		public void applyAction(Action act) {
+		    switch (act) {
+		        case LEFT:
+		        case RIGHT:
+		            this.applyActionLeftRight(act);
+		            break;
+
+		        case UP:
+		        	this.applyActionUp(act);
+		            break;
+
+		        case DOWN:
+		        	this.applyActionDown(act);
+		            break;
+
+		        case STOP:
+		            this.dir = act;
+		            break;
+		    }
+		}
+		
 
 	@Override
-	public String toString()
-	{
-		return " Mario " + pos + ((this.isBig == true) ? " BIG ":" TINY ") + "moving " + this.action;
-	}
-	
-	private void applyActionLeftRight(Action act)
-	{
-		Position newPos = new Position(act, pos);
-        if (!game.isSolid(newPos) && !newPos.isOutOfBoardSides()) {
-            this.action = act; // cambia la dirección horizontal
-            pos = newPos;
-        }
-        else if (game.isSolid(newPos))
-        {
-        	this.action = act == Action.RIGHT ? Action.LEFT : Action.RIGHT;
-		}
-	}
-	
-	private void applyActionDown(Action act)
-	{
-		Position below = new Position(act, pos);
-
-		if (game.isSolid(below)) {
-			// está en el suelo → STOP
-			this.action = Action.STOP;
-		} else {
-			// está en el aire → cae hasta el suelo
-			isFalling = true;
-			// mientras que lo que haya debajo de Mario no sea solido o Mario no se salga
-			// del tablero
-			while (!game.isSolid(below) && !below.isOutOfBoardBottom()) {
-				pos = below;
-				below = new Position(act, pos);
-			}
-			if (below.isOutOfBoardBottom()) {
-				this.game.marioDies();
-			}
-		}
-	}
-	
-	private void applyActionUp(Action act) 
-	{
-        Position upPos = new Position(act, pos);
-        if (!game.isSolid(upPos)) {
-            pos = upPos;
-        }
+	public boolean interactWith(GameItem item) {
+		 boolean canInteract = false;
+		 int i = 0;
+		 
+		 while(i < this.occupiedPositions().size() && !canInteract)
+		 {
+			 if (item.isInPosition(this.occupiedPositions().get(i)))
+				canInteract = true;
+			 
+			 ++i;
+		 }
+		 
+		    if (canInteract) {
+		        item.receiveInteraction(this); // << segundo despacho
+		    }
+		    
+		    return canInteract;
 	}
 
-	public void applyAction(Action act) {
-	    switch (act) {
-	        case LEFT:
-	        case RIGHT:
-	            this.applyActionLeftRight(act);
-	            break;
+	@Override
+	public boolean receiveInteraction(Land obj) {return false; } //no recibe interaccion por parte de land
 
-	        case UP:
-	        	this.applyActionUp(act);
-	            break;
+	@Override
+	//la puerta es estatica, por lo que es exit door quien recibe la interaccion 
+	//y quien decide que el game acaba
+	public boolean receiveInteraction(ExitDoor obj) { return true; } 
 
-	        case DOWN:
-	        	this.applyActionDown(act);
-	            break;
+	@Override
+	public boolean receiveInteraction(Mario obj) { return false; } //no recibe interaccion por parte de Mario
 
-	        case STOP:
-	            this.action = act;
-	            break;
-	    }
-	}
-	
-	private void handleGoombaCollision(Goomba goomba, Position position) {
-	    if (goomba.isInPosition(position) && isFalling) {
-	        goomba.receiveInteraction(this);
-	    } else if (goomba.isInPosition(position) && !isFalling) {
-	        goomba.receiveInteraction(this);
-	        
-	        if (this.isBig) {
-	            this.isBig = false;
-	        } else {
-	            this.game.marioDies();
-	        }
-	    }
-	}
-
-	
-	public boolean interactWith(Goomba goomba) {		
-	    //si es grande
+	@Override
+	public boolean receiveInteraction(Goomba obj) {
+		 //si es grande
 		if (this.isBig) {
 			for (Position position : this.occupiedPositions()) {
-				this.handleGoombaCollision(goomba, position);
+				if(obj.isInPosition(position))
+					this.handleGoombaCollision(obj, position);
 			}
 		}
 		
 		else
 		{
-			this.handleGoombaCollision(goomba, this.pos);
-		}
-		
-	    return true;
+			this.handleGoombaCollision(obj, this.pos);
+		}		
+
+		return true;
 	}
 	
-	public boolean interactWith(ExitDoor exitDoor)
-	{		
-		//si mario se encuentra en la misma posicion que la puerta de salida
-		if (exitDoor.isInPosition(pos)) 
-		{
-			//invoco al metodo marioExited()
-			game.marioExited();
+	private void handleGoombaCollision(Goomba goomba, Position position) {
+		if (!goomba.isInAir()) {
+			if (this.isBig) {
+				if(!this.isInAir())
+					this.isBig = false;
+			}
+			else
+				this.game.marioDies();
 		}
-		
-		return true;
+		else {
+			if (this.isBig) {
+
+				this.isBig = false;
+				if(!this.isInAir()) {
+					goomba.receiveInteraction(this);
+				}
+			}
+			else
+				this.game.marioDies();
+		}
+	}
+	
+	@Override
+	public String toString()
+	{
+		return " Mario " + (this.isAlive() ? "[alive] ":"[dead] ") +
+				pos + ((this.isBig == true) ? " BIG ":" TINY ") + 
+				"moving " + this.dir;
 	}
 }

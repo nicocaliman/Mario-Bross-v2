@@ -1,7 +1,6 @@
 //Grupo 26: Nicolae Gabriel Caliman
 package tp1.view;
 
-
 public class ConsoleColorsAnsiCodes {
     
     public static final String ANSI_RGB   = "\u001B[38;2;%s;%s;%sm";

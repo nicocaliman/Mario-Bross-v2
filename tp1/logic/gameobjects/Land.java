@@ -1,32 +1,56 @@
 //Grupo 26: Nicolae Gabriel Caliman
 package tp1.logic.gameobjects;
 
+import tp1.logic.GameWorld;
 import tp1.logic.Position;
 import tp1.view.Messages;
 
-public class Land
-{
-	//atributos
-	private Position pos;
-	
-	//constructor
-	public Land(Position pos) 
-	{
-		this.pos = pos;
+public class Land extends GameObject{
+
+	public Land(GameWorld game, Position pos) {
+		super(game, pos);
 	}
-	
-	//metodos
-	public String getIcon() 
-	{
-		return Messages.LAND;	//devuelvo el icono de la tierra
-	}	
-	
-	public boolean isInPosition(Position pos) 
-	{
-		return this.pos.equals(pos);	//llamo al metodo equals() sobreescrito de la clase Position
+
+	@Override
+	public boolean isSolid() { return true; } //land es el unico objeto solido
+
+	@Override
+	public boolean interactWith(GameItem item) { 
+		boolean canInteract = item.isInPosition(this.pos);
+		 
+	    if (canInteract) {
+	        item.receiveInteraction(this); 
+	    }
+	    
+	    return canInteract; 
 	}
+
+	@Override
+	//no recibe interaccion de land
+	public boolean receiveInteraction(Land obj) { return false;	}
+
+	@Override
+	//no recibe interaccion de exit door
+	public boolean receiveInteraction(ExitDoor obj) { return false; }
+
+	@Override
+	//no recibe interaccion de mario
+	public boolean receiveInteraction(Mario obj) { return false; }
+
+	@Override
+	//no recibe interaccion de goomba
+	public boolean receiveInteraction(Goomba obj) {	return false; }
+
+	@Override
+	//icono de land
+	public String getIcon() { return Messages.LAND;	}	
+
+	@Override
+	public void update() { } //land no hace nada
+
 	
 	@Override
+	//representacion de land
 	public String toString()
 	{
 		return "Land " + this.pos;
